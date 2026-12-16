@@ -181,7 +181,7 @@ export default function SignupPage() {
           }}
         />
 
-        <div style={{ transform: "translateZ(40px)", transformStyle: "preserve-3d" }}>
+        <div style={{ position: "relative", zIndex: 1, isolation: "isolate" }}>
           {/* Icon badge */}
           <motion.div
             initial={{ scale: 0.6, opacity: 0, rotate: -8 }}
@@ -221,6 +221,7 @@ export default function SignupPage() {
                 value={fullName}
                 onChange={(e) => { setFullName(e.target.value); clearError("fullName"); }}
                 style={inputStyle}
+                autoComplete="name"
               />
             </FieldRow>
             {errors.fullName && <p style={fieldErrorStyle}>{errors.fullName}</p>}
@@ -234,12 +235,13 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); clearError("email"); }}
                 style={inputStyle}
+                autoComplete="email"
               />
             </FieldRow>
             {errors.email && <p style={fieldErrorStyle}>{errors.email}</p>}
 
             {/* Password */}
-            <FieldRow delay={0.52} error={errors.password}>
+            <FieldRow delay={0.52} error={errors.password} style={{ position: "relative", paddingRight: 52 }}>
               <Lock size={17} color="#7C8A96" />
               <input
                 type={showPassword ? "text" : "password"}
@@ -247,10 +249,11 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); clearError("password"); }}
                 style={inputStyle}
+                autoComplete="new-password"
               />
               <PasswordToggle
                 visible={showPassword}
-                onToggle={() => setShowPassword((prev) => !prev)}
+                onToggle={() => setShowPassword((v) => !v)}
               />
             </FieldRow>
             {errors.password && <p style={fieldErrorStyle}>{errors.password}</p>}
@@ -267,7 +270,7 @@ export default function SignupPage() {
             )}
 
             {/* Confirm password */}
-            <FieldRow delay={0.58} error={errors.confirmPassword}>
+            <FieldRow delay={0.58} error={errors.confirmPassword} style={{ position: "relative", paddingRight: 52 }}>
               <Lock size={17} color="#7C8A96" />
               <input
                 type={showConfirmPassword ? "text" : "password"}
@@ -275,10 +278,11 @@ export default function SignupPage() {
                 value={confirmPassword}
                 onChange={(e) => { setConfirmPassword(e.target.value); clearError("confirmPassword"); }}
                 style={inputStyle}
+                autoComplete="new-password"
               />
               <PasswordToggle
                 visible={showConfirmPassword}
-                onToggle={() => setShowConfirmPassword((prev) => !prev)}
+                onToggle={() => setShowConfirmPassword((v) => !v)}
               />
             </FieldRow>
             {errors.confirmPassword && <p style={fieldErrorStyle}>{errors.confirmPassword}</p>}
@@ -352,7 +356,7 @@ export default function SignupPage() {
 
 // ---- Reusable building blocks ----
 
-function FieldRow({ children, delay, error }) {
+function FieldRow({ children, delay, error, style }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -368,6 +372,7 @@ function FieldRow({ children, delay, error }) {
         padding: "12px 14px",
         marginBottom: error ? 4 : 14,
         transition: "border-color 0.2s",
+        ...style,
       }}
     >
       {children}

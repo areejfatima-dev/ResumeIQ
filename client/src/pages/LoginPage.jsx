@@ -120,7 +120,7 @@ export default function LoginPage() {
           }}
         />
 
-        <div style={{ transform: "translateZ(40px)", transformStyle: "preserve-3d" }}>
+        <div style={{ position: "relative", zIndex: 1, isolation: "isolate" }}>
           {/* Signature mark: resume-check icon, floating badge */}
           <motion.div
             initial={{ scale: 0.6, opacity: 0, rotate: -8 }}
@@ -173,11 +173,12 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={inputStyle}
+                autoComplete="email"
                 required
               />
             </FieldRow>
 
-            <FieldRow delay={0.48}>
+            <FieldRow delay={0.48} style={{ position: "relative", paddingRight: 52 }}>
               <Lock size={17} color="#7C8A96" />
               <input
                 type={showPassword ? "text" : "password"}
@@ -185,11 +186,12 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 style={inputStyle}
+                autoComplete="current-password"
                 required
               />
               <PasswordToggle
                 visible={showPassword}
-                onToggle={() => setShowPassword((prev) => !prev)}
+                onToggle={() => setShowPassword((v) => !v)}
               />
             </FieldRow>
 
@@ -269,7 +271,7 @@ export default function LoginPage() {
   );
 }
 
-function FieldRow({ children, delay }) {
+function FieldRow({ children, delay, style }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -285,6 +287,7 @@ function FieldRow({ children, delay }) {
         borderRadius: 12,
         padding: "12px 14px",
         marginBottom: 14,
+        ...style,
       }}
     >
       {children}

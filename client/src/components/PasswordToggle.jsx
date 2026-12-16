@@ -1,61 +1,65 @@
 import React, { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 
 export default function PasswordToggle({ visible, onToggle }) {
   const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const label = visible ? "Hide password" : "Show password";
 
   return (
-    <motion.button
+    <button
       type="button"
-      onClick={onToggle}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onToggle();
+      }}
       aria-label={label}
+      aria-pressed={visible}
       title={label}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      whileHover={{ color: "#5EEAD4", scale: 1.06 }}
-      whileTap={{ scale: 0.94 }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       style={{
         ...styles.button,
-        color: focused ? "#5EEAD4" : "#7C8A96",
+        color: focused || hovered ? "#5EEAD4" : "#7C8A96",
         boxShadow: focused ? "0 0 0 2px #5EEAD455" : "none",
       }}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={visible ? "hidden" : "visible"}
-          initial={{ opacity: 0, scale: 0.6, rotate: -25 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          exit={{ opacity: 0, scale: 0.6, rotate: 25 }}
-          transition={{ duration: 0.15 }}
-          style={styles.icon}
-        >
-          {visible ? <EyeOff size={17} /> : <Eye size={17} />}
-        </motion.span>
-      </AnimatePresence>
-    </motion.button>
+      <span style={styles.icon}>
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </span>
+    </button>
   );
 }
 
 const styles = {
   button: {
-    flexShrink: 0,
+    position: "absolute",
+    right: 10,
+    top: "50%",
+    transform: "translateY(-50%)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    width: 28,
-    height: 28,
+    width: 36,
+    height: 36,
     padding: 0,
     borderRadius: 8,
     border: "none",
     background: "transparent",
     cursor: "pointer",
     outline: "none",
+    zIndex: 5,
+    pointerEvents: "auto",
+    WebkitTapHighlightColor: "transparent",
   },
   icon: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    pointerEvents: "none",
   },
 };
