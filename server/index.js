@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const analysesRoutes = require('./routes/analyses');
 const auth = require('./middleware/auth');
 const Analysis = require('./models/Analysis');
+const { computeNlpMatch } = require('./utils/nlp');
 
 const app = express();
 app.use(cors());
@@ -162,6 +163,23 @@ ${jobDescription.slice(0, 4000)}
       return res.status(500).json({ success: false, message: 'AI response missing required analysis fields' });
     }
 
+    // --- Classical NLP scoring (primary signal). Failure must never break the request. ---
+    let nlpResult = null;
+    try {
+      nlpResult = computeNlpMatch(resumeText, jobDescription);
+      // Attach NLP fields to the analysis object returned to the client.
+      analysis.nlpScore = nlpResult.nlpScore;
+      analysis.nlpSharedTerms = nlpResult.topSharedTerms;
+      analysis.nlpMissingTerms = nlpResult.topMissingTerms;
+      analysis.matchedSkills = nlpResult.matchedSkills;
+      analysis.missingSkills = nlpResult.missingSkills;
+      analysis.skillMatchPercent = nlpResult.skillMatchPercent;
+      // Hybrid score: 60% NLP (classical) + 40% AI (LLM) overall score.
+      analysis.hybridScore = Math.round(0.6 * nlpResult.nlpScore + 0.4 * analysis.overallScore);
+    } catch (nlpErr) {
+      console.error('NLP scoring failed (non-fatal):', nlpErr.message || nlpErr);
+    }
+
     // --- Persist the analysis for the current user (DB failure must not discard the result) ---
     let analysisId = null;
     try {
@@ -176,6 +194,16 @@ ${jobDescription.slice(0, 4000)}
         suggestions: analysis.suggestions,
         suggestedRoles: analysis.suggestedRoles,
         learningRecommendations: analysis.learningRecommendations,
+        // Optional NLP fields (only present when NLP succeeded).
+        ...(nlpResult ? {
+          nlpScore: analysis.nlpScore,
+          hybridScore: analysis.hybridScore,
+          skillMatchPercent: analysis.skillMatchPercent,
+          nlpSharedTerms: analysis.nlpSharedTerms,
+          nlpMissingTerms: analysis.nlpMissingTerms,
+          matchedSkills: analysis.matchedSkills,
+          missingSkills: analysis.missingSkills,
+        } : {}),
       });
       analysisId = savedAnalysis._id;
     } catch (saveErr) {

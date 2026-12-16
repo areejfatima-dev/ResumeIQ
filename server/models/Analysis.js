@@ -36,6 +36,20 @@ const analysisSchema = new mongoose.Schema({
     suggestion: { type: String },
     _id: false,
   }],
+  // --- NLP / hybrid scoring fields (optional, for backward compatibility) ---
+  nlpScore: {
+    type: Number,
+  },
+  hybridScore: {
+    type: Number,
+  },
+  skillMatchPercent: {
+    type: Number,
+  },
+  nlpSharedTerms: [{ type: String }],
+  nlpMissingTerms: [{ type: String }],
+  matchedSkills: [{ type: String }],
+  missingSkills: [{ type: String }],
   createdAt: {
     type: Date,
     default: Date.now,

@@ -274,6 +274,44 @@ export default function DashboardPage() {
           </motion.div>
         </div>
 
+        {/* Score breakdown (NLP + AI + Hybrid) - only when NLP fields exist */}
+        {typeof analysis.nlpScore === "number" && typeof analysis.hybridScore === "number" && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25, duration: 0.5 }}
+            style={styles.card}
+          >
+            <h3 style={styles.cardTitle}>Score Breakdown</h3>
+            <div style={styles.breakdownGrid}>
+              <div style={styles.breakdownItem}>
+                <div style={styles.breakdownLabel}>NLP Similarity</div>
+                <div style={{ ...styles.breakdownValue, color: scoreColor(analysis.nlpScore) }}>
+                  <AnimatedNumber value={analysis.nlpScore} />
+                  <span style={styles.breakdownOutOf}>/100</span>
+                </div>
+              </div>
+              <div style={styles.breakdownItem}>
+                <div style={styles.breakdownLabel}>AI Score</div>
+                <div style={{ ...styles.breakdownValue, color: scoreColor(analysis.overallScore) }}>
+                  <AnimatedNumber value={analysis.overallScore} />
+                  <span style={styles.breakdownOutOf}>/100</span>
+                </div>
+              </div>
+              <div style={styles.breakdownItem}>
+                <div style={styles.breakdownLabel}>Hybrid Score</div>
+                <div style={{ ...styles.breakdownValue, color: scoreColor(analysis.hybridScore) }}>
+                  <AnimatedNumber value={analysis.hybridScore} />
+                  <span style={styles.breakdownOutOf}>/100</span>
+                </div>
+              </div>
+            </div>
+            <p style={styles.breakdownNote}>
+              NLP similarity uses TF-IDF and cosine similarity with skill extraction. AI score comes from the LLM. Hybrid = 60% NLP + 40% AI.
+            </p>
+          </motion.div>
+        )}
+
         {/* Keywords row */}
         <div style={styles.keywordsRow}>
           {/* Matched */}
@@ -330,6 +368,66 @@ export default function DashboardPage() {
             </div>
           </motion.div>
         </div>
+
+        {/* NLP skills (from rule-based extraction) */}
+        {(Array.isArray(analysis.matchedSkills) && analysis.matchedSkills.length > 0) || (Array.isArray(analysis.missingSkills) && analysis.missingSkills.length > 0) ? (
+          <div style={styles.keywordsRow}>
+            {Array.isArray(analysis.matchedSkills) && analysis.matchedSkills.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.45, duration: 0.5 }}
+                style={{ ...styles.card, flex: 1.2 }}
+              >
+                <h3 style={{ ...styles.cardTitle, color: "#5EEAD4" }}>
+                  <CheckCircle2 size={16} style={{ marginRight: 6, verticalAlign: -2 }} />
+                  Skills found by NLP ({analysis.matchedSkills.length})
+                </h3>
+                <div style={styles.chipWrap}>
+                  {analysis.matchedSkills.map((kw, i) => (
+                    <motion.span
+                      key={${kw}-${i}}
+                      initial={{ opacity: 0, scale: 0.8, y: 8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      transition={{ delay: 0.5 + i * 0.04, duration: 0.3 }}
+                      style={styles.chipMatched}
+                    >
+                      <CheckCircle2 size={12} />
+                      {kw}
+                    </motion.span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+            {Array.isArray(analysis.missingSkills) && analysis.missingSkills.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5, duration: 0.5 }}
+                style={{ ...styles.card, flex: 0.8 }}
+              >
+                <h3 style={{ ...styles.cardTitle, color: "#F87171" }}>
+                  <AlertTriangle size={16} style={{ marginRight: 6, verticalAlign: -2 }} />
+                  Skills missing ({analysis.missingSkills.length})
+                </h3>
+                <div style={styles.chipWrap}>
+                  {analysis.missingSkills.map((kw, i) => (
+                    <motion.span
+                      key={${kw}-${i}}
+                      initial={{ opacity: 0, scale: 0.8, y: 8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      transition={{ delay: 0.55 + i * 0.04, duration: 0.3 }}
+                      style={styles.chipMissing}
+                    >
+                      <AlertTriangle size={12} />
+                      {kw}
+                    </motion.span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </div>
+        ) : null}
 
         {/* Suggestions */}
         <motion.div
@@ -619,6 +717,41 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: 10,
+  },
+  breakdownGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+    gap: 16,
+  },
+  breakdownItem: {
+    padding: "14px 16px",
+    borderRadius: 12,
+    background: "#0B0F14",
+    border: "1px solid #1A222B",
+  },
+  breakdownLabel: {
+    color: "#7C8A96",
+    fontSize: 12,
+    fontWeight: 500,
+    marginBottom: 6,
+  },
+  breakdownValue: {
+    fontSize: 30,
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
+    lineHeight: 1,
+  },
+  breakdownOutOf: {
+    fontSize: 13,
+    color: "#7C8A96",
+    fontWeight: 500,
+    marginLeft: 4,
+  },
+  breakdownNote: {
+    marginTop: 14,
+    color: "#7C8A96",
+    fontSize: 12,
+    lineHeight: 1.5,
   },
   suggestionRow: {
     display: "flex",
