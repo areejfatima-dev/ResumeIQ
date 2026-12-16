@@ -33,7 +33,8 @@ test('identical texts score near 100', () => {
   `;
   const r = computeNlpMatch(text, text);
   assert(r.nlpScore >= 95, `expected >= 95, got ${r.nlpScore}`);
-  console.log(`  -> nlpScore=${r.nlpScore}, cosine-based+skills blended`);
+  assert(typeof r.coverageScore === 'number' && r.coverageScore >= 90, `expected coverage >= 90, got ${r.coverageScore}`);
+  console.log(`  -> nlpScore=${r.nlpScore}, coverage=${r.coverageScore}, cosine+coverage+skills`);
 });
 
 // 2) Unrelated texts should score low.

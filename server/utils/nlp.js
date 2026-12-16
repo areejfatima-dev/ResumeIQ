@@ -284,6 +284,32 @@ function cosineSimilarity(vecA, vecB) {
 }
 
 // ---------------------------------------------------------------------------
+// 6b) JD COVERAGE
+// Measures how much of the job description's important vocabulary is covered
+// by the resume. Uses TF-IDF weights (unigrams + bigrams, after stopword
+// removal/stemming) so important JD terms count more than common ones.
+//
+// coverage = sum(weight of JD terms found in resume) / sum(weight of all JD terms) * 100
+//
+// This is more intuitive for screening than cosine alone because cosine is
+// dragged down by resume length/extra content; coverage answers
+// "how much of the JD did this candidate address?".
+// ---------------------------------------------------------------------------
+function computeCoverage(resumeVec, jdVec) {
+  if (!jdVec || jdVec.size === 0) return 0;
+  let totalWeight = 0;
+  let coveredWeight = 0;
+  for (const [term, weight] of jdVec.entries()) {
+    totalWeight += weight;
+    if (resumeVec && resumeVec.has(term)) {
+      coveredWeight += weight;
+    }
+  }
+  if (totalWeight === 0) return 0;
+  return (coveredWeight / totalWeight) * 100;
+}
+
+// ---------------------------------------------------------------------------
 // 7) SKILLS DICTIONARY (rule-based skill extraction / simple NER)
 // Each entry: { canonical: string, aliases: string[] }
 // - canonical: the normalized name we return
@@ -533,6 +559,11 @@ function computeNlpMatch(resumeText, jobDescription) {
   const cosine = cosineSimilarity(resumeVec, jdVec);
   const cosineScore = cosine * 100;
 
+  // JD coverage: share of the JD's TF-IDF weight covered by resume terms.
+  // This captures "how much of the JD did the candidate address?" and is
+  // less sensitive to resume length than cosine alone.
+  const coverageScore = computeCoverage(resumeVec, jdVec);
+
   // Skill extraction (rule-based).
   const resumeSkills = extractSkills(resume);
   const jdSkills = extractSkills(jd);
@@ -543,14 +574,20 @@ function computeNlpMatch(resumeText, jobDescription) {
   const missingSkills = jdSkills.filter((s) => !resumeSkillSet.has(s));
 
   // Skill match percent: how many JD skills appear in the resume.
-  // If JD has no recognized skills, fall back to cosineScore so we don't
+  // If JD has no recognized skills, fall back to coverageScore so we don't
   // punish resumes for JDs written in free-form text.
   const skillMatchPercent = jdSkills.length > 0
     ? (matchedSkills.length / jdSkills.length) * 100
-    : cosineScore;
+    : coverageScore;
 
-  // Final NLP score: weighted blend of cosine similarity and skill match.
-  const nlpScore = Math.round(0.6 * cosineScore + 0.4 * skillMatchPercent);
+  // Final NLP score (viva formula):
+  //   nlpScore = round(0.4 * cosineScore + 0.3 * coverageScore + 0.3 * skillMatchPercent)
+  // - cosineScore: overall vector similarity (TF-IDF unigrams+bigrams)
+  // - coverageScore: how much of the JD's weighted terms the resume covers
+  // - skillMatchPercent: explicit JD skill hits (rule-based extraction)
+  // The blend keeps the score intuitive for screening and avoids over-penalizing
+  // longer resumes (a common cosine limitation).
+  const nlpScore = Math.round(0.4 * cosineScore + 0.3 * coverageScore + 0.3 * skillMatchPercent);
 
   // Top shared/missing terms based on JD TF-IDF weight (most important JD terms first).
   // We ignore very short tokens and tokens that are just numbers.
@@ -581,7 +618,104 @@ function computeNlpMatch(resumeText, jobDescription) {
     matchedSkills,
     missingSkills,
     skillMatchPercent: clamp(skillMatchPercent),
+    coverageScore: clamp(coverageScore),
+    cosineScore: clamp(cosineScore),
   };
+}
+
+// ---------------------------------------------------------------------------
+// 10) RANK RESUMES (recruiter / screening mode)
+// Ranks multiple resumes against a single job description using the same
+// classical NLP pipeline, but with a SHARED corpus so IDF is meaningful
+// across the whole batch (a term common to many resumes gets lower IDF).
+//
+// Steps (commented for viva explanation):
+//  1. Validate/normalize inputs.
+//  2. Extract JD skills once (rule-based) - the JD is the reference.
+//  3. Build ONE TF-IDF corpus: [resume1, resume2, ..., resumeN, JD].
+//     - This computes IDF over N+1 documents (the whole batch + JD).
+//     - Each document becomes a TF-IDF vector (unigrams + bigrams).
+//  4. For each resume, compute cosine similarity between its vector and the JD vector.
+//  5. For each resume, compute JD coverage (share of JD TF-IDF weight covered by resume).
+//  6. For each resume, compute skill match % against JD skills (same formula as computeNlpMatch).
+//  7. Combine: nlpScore = round(0.4 * cosineScore + 0.3 * coverage + 0.3 * skillMatchPercent).
+//  8. Build topSharedTerms (JD-important terms also present in the resume).
+//  9. Sort by nlpScore descending and assign rank (1 = best).
+// ---------------------------------------------------------------------------
+function rankResumes(resumes, jobDescription) {
+  const jd = typeof jobDescription === 'string' ? jobDescription : '';
+  const items = Array.isArray(resumes) ? resumes : [];
+
+  // Step 2: JD skills extracted once (reference set).
+  const jdSkills = extractSkills(jd);
+  const jdSkillSet = new Set(jdSkills);
+
+  // Step 3: Build one shared TF-IDF corpus over all resumes + JD.
+  // Last document is the JD so we can easily pick its vector.
+  const docs = items.map((r) => (r && typeof r.text === 'string' ? r.text : ''));
+  docs.push(jd);
+  const { vectors } = buildTfIdf(docs);
+  const jdVec = vectors[vectors.length - 1] || new Map();
+
+  // Precompute JD terms sorted by TF-IDF weight (most important first) for shared-term reporting.
+  const jdTerms = Array.from(jdVec.entries())
+    .filter(([term]) => term.length > 2 && !/^\d+$/.test(term))
+    .sort((a, b) => b[1] - a[1]);
+
+  const clamp = (n) => Math.max(0, Math.min(100, Math.round(n)));
+
+  // Steps 4-7: score each resume against the JD.
+  const scored = items.map((r, idx) => {
+    const name = r && typeof r.name === 'string' ? r.name : Resume ;
+    const resumeText = r && typeof r.text === 'string' ? r.text : '';
+    const resumeVec = vectors[idx] || new Map();
+
+    // Step 4: cosine similarity (0..1) -> 0..100.
+    const cosine = cosineSimilarity(resumeVec, jdVec);
+    const cosineScore = cosine * 100;
+
+    // Step 4b: JD coverage - share of JD's TF-IDF weight covered by this resume.
+    // More intuitive for screening: rewards covering JD content, not resume brevity.
+    const coverageScore = computeCoverage(resumeVec, jdVec);
+
+    // Step 5: skill match % against JD skills.
+    const resumeSkills = extractSkills(resumeText);
+    const resumeSkillSet = new Set(resumeSkills);
+    const matchedSkills = jdSkills.filter((s) => resumeSkillSet.has(s));
+    const missingSkills = jdSkills.filter((s) => !resumeSkillSet.has(s));
+    const skillMatchPercent = jdSkills.length > 0
+      ? (matchedSkills.length / jdSkills.length) * 100
+      : coverageScore; // fallback when JD has no recognized skills
+
+    // Step 6: blended NLP score (same formula as computeNlpMatch).
+    //   nlpScore = round(0.4 * cosineScore + 0.3 * coverageScore + 0.3 * skillMatchPercent)
+    // cosine = overall similarity; coverage = JD addressed; skillMatch = explicit skill hits.
+    const nlpScore = Math.round(0.4 * cosineScore + 0.3 * coverageScore + 0.3 * skillMatchPercent);
+
+    // Step 7: top shared terms (JD-important terms present in this resume).
+    const topSharedTerms = [];
+    for (const [term] of jdTerms) {
+      if (resumeVec.has(term)) {
+        topSharedTerms.push(term);
+        if (topSharedTerms.length >= 10) break;
+      }
+    }
+
+    return {
+      name,
+      nlpScore: clamp(nlpScore),
+      cosineScore: clamp(cosineScore),
+      coverageScore: clamp(coverageScore),
+      skillMatchPercent: clamp(skillMatchPercent),
+      matchedSkills,
+      missingSkills,
+      topSharedTerms,
+    };
+  });
+
+  // Step 9: sort descending by nlpScore, then assign 1-based ranks.
+  scored.sort((a, b) => b.nlpScore - a.nlpScore || b.skillMatchPercent - a.skillMatchPercent || a.name.localeCompare(b.name));
+  return scored.map((item, i) => ({ rank: i + 1, ...item }));
 }
 
 module.exports = {
@@ -591,8 +725,10 @@ module.exports = {
   extractBigrams,
   buildTfIdf,
   cosineSimilarity,
+  computeCoverage,
   extractSkills,
   computeNlpMatch,
+  rankResumes,
   STOPWORDS,
   SKILLS,
 };

@@ -5,6 +5,7 @@ import UploadPage from "./pages/UploadPage";
 import SignupPage from "./pages/SignupPage";
 import DashboardPage from "./pages/DashboardPage";
 import HistoryPage from "./pages/HistoryPage";
+import ScreeningPage from "./pages/ScreeningPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useAuth } from "./context/AuthContext";
 
@@ -32,9 +33,10 @@ function AppShell() {
     <>
       {showBar && (
         <header style={styles.topBar}>
-          <div style={styles.brand}>ResumeIQ</div>
+          <div style={styles.brand}><span style={styles.brandResume}>Resume</span><span style={styles.brandIQ}>IQ</span></div>
           <nav style={styles.navLinks}>
             <NavLink to="/upload" label="Analyze" active={pathname === "/upload"} />
+            <NavLink to="/screening" label="Screening" active={pathname === "/screening"} />
             <NavLink to="/history" label="History" active={pathname === "/history"} />
             <NavLink to="/dashboard" label="Dashboard" active={pathname === "/dashboard"} />
           </nav>
@@ -56,6 +58,14 @@ function AppShell() {
           element={
             <ProtectedRoute>
               <UploadPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/screening"
+          element={
+            <ProtectedRoute>
+              <ScreeningPage />
             </ProtectedRoute>
           }
         />
@@ -114,11 +124,26 @@ const styles = {
     borderBottom: "1px solid #22303A",
   },
   brand: {
-    color: "#5EEAD4",
     fontSize: 18,
     fontWeight: 700,
     letterSpacing: "-0.02em",
     fontFamily: "'Inter', 'Segoe UI', sans-serif",
+    lineHeight: 1,
+    display: "inline-flex",
+    alignItems: "baseline",
+    overflow: "visible",
+  },
+  brandResume: {
+    color: "#5EEAD4",
+  },
+  brandIQ: {
+    display: "inline-block",
+    color: "#5EEAD4",
+    paddingRight: "0.12em",
+    paddingBottom: "0.06em",
+    marginRight: "-0.12em",
+    marginBottom: "-0.06em",
+    overflow: "visible",
   },
   navLinks: {
     display: "flex",

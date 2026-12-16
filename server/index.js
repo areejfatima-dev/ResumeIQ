@@ -8,6 +8,7 @@ require('dotenv').config();
 
 const authRoutes = require('./routes/auth');
 const analysesRoutes = require('./routes/analyses');
+const screeningRoutes = require('./routes/screening');
 const auth = require('./middleware/auth');
 const Analysis = require('./models/Analysis');
 const { computeNlpMatch } = require('./utils/nlp');
@@ -21,6 +22,7 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 // --- Routes ---
 app.use('/api/auth', authRoutes);
 app.use('/api/analyses', analysesRoutes);
+app.use('/api/screening', screeningRoutes);
 
 // --- Multer setup: memory storage, PDF only, max 5MB ---
 const upload = multer({
@@ -174,6 +176,7 @@ ${jobDescription.slice(0, 4000)}
       analysis.matchedSkills = nlpResult.matchedSkills;
       analysis.missingSkills = nlpResult.missingSkills;
       analysis.skillMatchPercent = nlpResult.skillMatchPercent;
+      analysis.coverageScore = nlpResult.coverageScore;
       // Hybrid score: 60% NLP (classical) + 40% AI (LLM) overall score.
       analysis.hybridScore = Math.round(0.6 * nlpResult.nlpScore + 0.4 * analysis.overallScore);
     } catch (nlpErr) {
@@ -199,6 +202,7 @@ ${jobDescription.slice(0, 4000)}
           nlpScore: analysis.nlpScore,
           hybridScore: analysis.hybridScore,
           skillMatchPercent: analysis.skillMatchPercent,
+          coverageScore: analysis.coverageScore,
           nlpSharedTerms: analysis.nlpSharedTerms,
           nlpMissingTerms: analysis.nlpMissingTerms,
           matchedSkills: analysis.matchedSkills,

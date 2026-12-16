@@ -269,7 +269,7 @@ export default function LandingPage() {
         <div style={styles.logoBadge}>
           <FileCheck2 size={17} color="#0B0F14" strokeWidth={2.4} />
         </div>
-        <span style={styles.logoName}>ResumeIQ</span>
+        <span style={styles.logoName}><span>Resume</span><span style={styles.logoIQ}>IQ</span></span>
       </div>
 
       {/* Top-right actions */}
@@ -482,6 +482,18 @@ const styles = {
     fontWeight: 700,
     letterSpacing: "-0.02em",
     color: "#E7ECEF",
+    lineHeight: 1,
+    display: "inline-flex",
+    alignItems: "baseline",
+    overflow: "visible",
+  },
+  logoIQ: {
+    display: "inline-block",
+    paddingRight: "0.12em",
+    paddingBottom: "0.06em",
+    marginRight: "-0.12em",
+    marginBottom: "-0.06em",
+    overflow: "visible",
   },
   topActions: {
     position: "absolute",
@@ -550,12 +562,14 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
+    overflow: "visible",
   },
   copySlot: {
     width: "100%",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "visible",
   },
   heroCopy: {
     display: "flex",
@@ -564,6 +578,7 @@ const styles = {
     gap: 12,
     width: "min(100%, 700px)",
     textAlign: "center",
+    overflow: "visible",
   },
   sheetSlot: {
     position: "absolute",
@@ -652,12 +667,19 @@ const styles = {
     color: "#E7ECEF",
     lineHeight: 1,
     textShadow: "0 4px 30px rgba(11, 15, 20, 0.9)",
+    overflow: "visible",
   },
   wordmarkIQ: {
+    display: "inline-block",
     background: "linear-gradient(135deg, #5EEAD4, #2DD4BF)",
     WebkitBackgroundClip: "text",
     backgroundClip: "text",
     color: "transparent",
+    paddingRight: "0.12em",
+    paddingBottom: "0.08em",
+    marginRight: "-0.12em",
+    marginBottom: "-0.08em",
+    overflow: "visible",
   },
   tagline: {
     maxWidth: 560,

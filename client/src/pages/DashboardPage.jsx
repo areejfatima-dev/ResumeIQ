@@ -291,6 +291,15 @@ export default function DashboardPage() {
                   <span style={styles.breakdownOutOf}>/100</span>
                 </div>
               </div>
+              {typeof analysis.coverageScore === "number" && (
+                <div style={styles.breakdownItem}>
+                  <div style={styles.breakdownLabel}>JD Coverage</div>
+                  <div style={{ ...styles.breakdownValue, color: scoreColor(analysis.coverageScore) }}>
+                    <AnimatedNumber value={analysis.coverageScore} />
+                    <span style={styles.breakdownOutOf}>/100</span>
+                  </div>
+                </div>
+              )}
               <div style={styles.breakdownItem}>
                 <div style={styles.breakdownLabel}>AI Score</div>
                 <div style={{ ...styles.breakdownValue, color: scoreColor(analysis.overallScore) }}>
@@ -307,7 +316,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <p style={styles.breakdownNote}>
-              NLP similarity uses TF-IDF and cosine similarity with skill extraction. AI score comes from the LLM. Hybrid = 60% NLP + 40% AI.
+              NLP similarity uses TF-IDF cosine similarity, JD coverage, and skill matching. AI score comes from the LLM. Hybrid = 60% NLP + 40% AI.
             </p>
           </motion.div>
         )}
@@ -386,7 +395,7 @@ export default function DashboardPage() {
                 <div style={styles.chipWrap}>
                   {analysis.matchedSkills.map((kw, i) => (
                     <motion.span
-                      key={${kw}-${i}}
+                      key={`${kw}-${i}`}
                       initial={{ opacity: 0, scale: 0.8, y: 8 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       transition={{ delay: 0.5 + i * 0.04, duration: 0.3 }}
@@ -413,7 +422,7 @@ export default function DashboardPage() {
                 <div style={styles.chipWrap}>
                   {analysis.missingSkills.map((kw, i) => (
                     <motion.span
-                      key={${kw}-${i}}
+                      key={`${kw}-${i}`}
                       initial={{ opacity: 0, scale: 0.8, y: 8 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       transition={{ delay: 0.55 + i * 0.04, duration: 0.3 }}

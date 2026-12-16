@@ -46,6 +46,9 @@ const analysisSchema = new mongoose.Schema({
   skillMatchPercent: {
     type: Number,
   },
+  coverageScore: {
+    type: Number,
+  },
   nlpSharedTerms: [{ type: String }],
   nlpMissingTerms: [{ type: String }],
   matchedSkills: [{ type: String }],
